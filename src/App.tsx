@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 type Gender = 'Мужской' | 'Женский'
 type Stats = { health: number; mood: number; energy: number; intelligence: number; creativity: number; sport: number; social: number }
-type EventChoice = { label: string; log: string; health?: number; mood?: number; energy?: number; intelligence?: number; creativity?: number; sport?: number; social?: number }
-type Person = { name: string; gender: Gender; age: number; country: string; city: string; money: number; stats: Stats; log: string[]; eventIndex: number }
+type Skills = { learning: number; fitness: number; creativity: number; communication: number }
+type EventChoice = { label: string; log: string; skill?: keyof Skills; trait?: string; interest?: string; health?: number; mood?: number; energy?: number; intelligence?: number; creativity?: number; sport?: number; social?: number }
+type Person = { name: string; gender: Gender; age: number; country: string; city: string; money: number; stats: Stats; skills: Skills; traits: string[]; interests: string[]; log: string[]; eventIndex: number }
 
 const places = [
   { country: 'Нидерланды', cities: ['Амстердам', 'Роттердам', 'Утрехт'] },
@@ -20,12 +21,13 @@ const places = [
   { country: 'Швеция', cities: ['Стокгольм', 'Гётеборг', 'Мальмё'] },
 ]
 const initialStats: Stats = { health: 92, mood: 82, energy: 90, intelligence: 5, creativity: 5, sport: 5, social: 5 }
+const initialSkills: Skills = { learning: 0, fitness: 0, creativity: 0, communication: 0 }
 const events = [
-  { age: 0, title: 'Первые дни жизни', text: 'Ты только появился на свет. Мир пока состоит из голосов, света и заботы близких.', choices: [{ label: 'Спокойно отдыхать', mood: 4, health: 2, log: 'Первые дни прошли спокойно.' }, { label: 'Активно изучать мир', mood: 2, intelligence: 1, log: 'Ты проявлял любопытство с первых дней.' }] },
-  { age: 3, title: 'Любимая игрушка', text: 'У тебя появилась любимая игрушка. С ней можно придумывать целые истории.', choices: [{ label: 'Придумывать истории', creativity: 3, mood: 3, log: 'Фантазия стала твоей сильной стороной.' }, { label: 'Играть вместе с другими', social: 3, mood: 2, log: 'Ты учишься общаться и делиться.' }] },
-  { age: 6, title: 'Первый школьный день', text: 'Впереди новый этап: школа, одноклассники и первые самостоятельные открытия.', choices: [{ label: 'Подружиться с классом', social: 4, mood: 2, log: 'В школе у тебя появились первые друзья.' }, { label: 'Уделить внимание учёбе', intelligence: 4, mood: -1, log: 'Ты быстро втянулся в учёбу.' }] },
-  { age: 10, title: 'Новое увлечение', text: 'Можно попробовать себя в чём-то новом. Что тебе ближе?', choices: [{ label: 'Записаться в спортивную секцию', sport: 4, health: 2, log: 'Спорт стал частью твоей жизни.' }, { label: 'Начать рисовать и мастерить', creativity: 4, mood: 2, log: 'Ты нашёл творческое увлечение.' }] },
-  { age: 14, title: 'Время выбора', text: 'Ты взрослеешь и начинаешь лучше понимать свои интересы.', choices: [{ label: 'Больше учиться', intelligence: 4, log: 'Ты решил серьёзнее заняться знаниями.' }, { label: 'Расширять круг общения', social: 4, mood: 2, log: 'Твой круг общения заметно расширился.' }, { label: 'Развивать талант', creativity: 3, sport: 2, log: 'Ты начал целенаправленно развивать свои способности.' }] },
+  { age: 0, title: 'Первые дни жизни', text: 'Ты только появился на свет. Мир пока состоит из голосов, света и заботы близких.', choices: [{ label: 'Спокойно отдыхать', mood: 4, health: 2, trait: 'Спокойный характер', log: 'Первые дни прошли спокойно. Забота и стабильность стали важной частью твоего детства.' }, { label: 'Активно изучать мир', mood: 2, intelligence: 1, skill: 'learning', trait: 'Любознательность', interest: 'Исследование мира', log: 'Ты проявлял любопытство с первых дней.' }] },
+  { age: 3, title: 'Любимая игрушка', text: 'У тебя появилась любимая игрушка. С ней можно придумывать целые истории.', choices: [{ label: 'Придумывать истории', creativity: 3, mood: 3, skill: 'creativity', trait: 'Богатое воображение', interest: 'Творчество', log: 'Фантазия стала твоей сильной стороной.' }, { label: 'Играть вместе с другими', social: 3, mood: 2, skill: 'communication', trait: 'Командный игрок', interest: 'Общение', log: 'Ты учишься общаться и делиться.' }] },
+  { age: 6, title: 'Первый школьный день', text: 'Впереди новый этап: школа, одноклассники и первые самостоятельные открытия.', choices: [{ label: 'Подружиться с классом', social: 4, mood: 2, skill: 'communication', trait: 'Легко находишь общий язык', interest: 'Общение', log: 'В школе у тебя появились первые друзья.' }, { label: 'Уделить внимание учёбе', intelligence: 4, mood: -1, skill: 'learning', trait: 'Усидчивость', interest: 'Учёба', log: 'Ты быстро втянулся в учёбу.' }] },
+  { age: 10, title: 'Новое увлечение', text: 'Можно попробовать себя в чём-то новом. Что тебе ближе?', choices: [{ label: 'Записаться в спортивную секцию', sport: 4, health: 2, skill: 'fitness', trait: 'Дисциплина', interest: 'Спорт', log: 'Спорт стал частью твоей жизни.' }, { label: 'Начать рисовать и мастерить', creativity: 4, mood: 2, skill: 'creativity', trait: 'Творческий подход', interest: 'Творчество', log: 'Ты нашёл творческое увлечение.' }] },
+  { age: 14, title: 'Время выбора', text: 'Ты взрослеешь и начинаешь лучше понимать свои интересы.', choices: [{ label: 'Больше учиться', intelligence: 4, skill: 'learning', trait: 'Целеустремлённость', interest: 'Учёба', log: 'Ты решил серьёзнее заняться знаниями.' }, { label: 'Расширять круг общения', social: 4, mood: 2, skill: 'communication', trait: 'Общительность', interest: 'Общение', log: 'Твой круг общения заметно расширился.' }, { label: 'Развивать талант', creativity: 3, sport: 2, skill: 'creativity', trait: 'Развитый талант', interest: 'Творчество', log: 'Ты начал целенаправленно развивать свои способности.' }] },
 ]
 const clamp = (n: number) => Math.max(0, Math.min(100, n))
 const randomPlace = () => { const p = places[Math.floor(Math.random() * places.length)]; return { country: p.country, city: p.cities[Math.floor(Math.random() * p.cities.length)] } }
@@ -37,6 +39,8 @@ export default function App() {
   const [name, setName] = useState('')
   const [gender, setGender] = useState<Gender>('Мужской')
   const [notice, setNotice] = useState('')
+  const eventLock = useRef(false)
+  useEffect(() => { eventLock.current = false }, [person?.eventIndex])
 
   useEffect(() => { if (person) localStorage.setItem('the-game-save', JSON.stringify(person)) }, [person])
 
@@ -45,31 +49,36 @@ export default function App() {
 
   function beginLife() {
     const place = randomPlace()
-    setPerson({ name: name.trim() || 'Алекс', gender, age: 0, ...place, money: 0, stats: { ...initialStats }, log: ['Ты родился. Началась твоя история.'], eventIndex: 0 })
+    setPerson({ name: name.trim() || 'Алекс', gender, age: 0, ...place, money: 0, stats: { ...initialStats }, skills: { ...initialSkills }, traits: [], interests: [], log: ['Ты родился. Началась твоя история.'], eventIndex: 0 })
     setNotice('')
   }
   function chooseEvent(choice: EventChoice) {
-    if (!person) return
+    if (!person || eventLock.current) return
+    eventLock.current = true
     const stats = { ...person.stats }
     ;(['health','mood','energy','intelligence','creativity','sport','social'] as (keyof Stats)[]).forEach(k => { if (typeof choice[k] === 'number') stats[k] = clamp(stats[k] + Number(choice[k])) })
-    setPerson({ ...person, stats, log: [String(choice.log), ...person.log].slice(0, 12), eventIndex: person.eventIndex + 1 })
+    const skills = { ...(person.skills ?? initialSkills) }
+    if (choice.skill) skills[choice.skill] = clamp(skills[choice.skill] + 8)
+    const traits = [...new Set([...(person.traits ?? []), ...(choice.trait ? [choice.trait] : [])])]
+    const interests = [...new Set([...(person.interests ?? []), ...(choice.interest ? [choice.interest] : [])])]
+    setPerson({ ...person, stats, skills, traits, interests, log: [String(choice.log), ...person.log].slice(0, 20), eventIndex: person.eventIndex + 1 })
     setNotice('Решение принято. Оно повлияло на развитие персонажа.')
   }
   function action(kind: string) {
     if (!person) return
-    const p = { ...person, stats: { ...person.stats }, log: [...person.log] }
-    if (kind === 'Играть') { p.stats.mood = clamp(p.stats.mood + 7); p.stats.energy = clamp(p.stats.energy - 5); p.stats.creativity = clamp(p.stats.creativity + 1) }
-    if (kind === 'Учиться') { p.stats.intelligence = clamp(p.stats.intelligence + 2); p.stats.energy = clamp(p.stats.energy - 8); p.stats.mood = clamp(p.stats.mood - 2) }
-    if (kind === 'Спорт') { p.stats.sport = clamp(p.stats.sport + 2); p.stats.health = clamp(p.stats.health + 2); p.stats.energy = clamp(p.stats.energy - 12) }
-    if (kind === 'Общаться') { p.stats.social = clamp(p.stats.social + 2); p.stats.mood = clamp(p.stats.mood + 4); p.stats.energy = clamp(p.stats.energy - 4) }
+    const p = { ...person, stats: { ...person.stats }, skills: { ...(person.skills ?? initialSkills) }, traits: person.traits ?? [], interests: person.interests ?? [], log: [...person.log] }
+    if (kind === 'Играть') { p.stats.mood = clamp(p.stats.mood + 7); p.stats.energy = clamp(p.stats.energy - 5); p.stats.creativity = clamp(p.stats.creativity + 1); p.skills.creativity = clamp(p.skills.creativity + 2) }
+    if (kind === 'Учиться') { p.stats.intelligence = clamp(p.stats.intelligence + 2); p.stats.energy = clamp(p.stats.energy - 8); p.stats.mood = clamp(p.stats.mood - 2); p.skills.learning = clamp(p.skills.learning + 3) }
+    if (kind === 'Спорт') { p.stats.sport = clamp(p.stats.sport + 2); p.stats.health = clamp(p.stats.health + 2); p.stats.energy = clamp(p.stats.energy - 12); p.skills.fitness = clamp(p.skills.fitness + 3) }
+    if (kind === 'Общаться') { p.stats.social = clamp(p.stats.social + 2); p.stats.mood = clamp(p.stats.mood + 4); p.stats.energy = clamp(p.stats.energy - 4); p.skills.communication = clamp(p.skills.communication + 3) }
     if (kind === 'Отдыхать') { p.stats.energy = clamp(p.stats.energy + 15); p.stats.health = clamp(p.stats.health + 1) }
-    p.log = [`Ты выбрал действие: ${kind.toLowerCase()}.`, ...p.log].slice(0, 12)
+    p.log = [`Ты выбрал действие: ${kind.toLowerCase()}. Навыки и самочувствие изменились.`, ...p.log].slice(0, 20)
     setPerson(p); setNotice(`Действие «${kind}» выполнено.`)
   }
   function growUp() {
     if (!person) return
     const age = person.age + 1
-    setPerson({ ...person, age, stats: { ...person.stats, energy: clamp(person.stats.energy + 8), mood: clamp(person.stats.mood + 1) }, log: [`Тебе исполнилось ${age} ${age === 1 ? 'год' : age < 5 ? 'года' : 'лет'}.`, ...person.log].slice(0, 12) })
+    setPerson({ ...person, skills: person.skills ?? { ...initialSkills }, traits: person.traits ?? [], interests: person.interests ?? [], age, stats: { ...person.stats, energy: clamp(person.stats.energy + 8), mood: clamp(person.stats.mood + 1) }, log: [`Тебе исполнилось ${age} ${age === 1 ? 'год' : age < 5 ? 'года' : 'лет'}.`, ...person.log].slice(0, 12) })
     setNotice('')
   }
   function reset() { if (confirm('Начать новую жизнь? Текущий прогресс будет удалён.')) { localStorage.removeItem('the-game-save'); setPerson(null); setNotice('') } }
@@ -77,7 +86,7 @@ export default function App() {
   if (!person) return (
     <main className="landing">
       <div className="landing-glow glow-one" /><div className="landing-glow glow-two" />
-      <header className="topbar"><div className="brand-mark">G</div><span>THE GAME</span><span className="version">EARLY ACCESS · 0.1</span></header>
+      <header className="topbar"><div className="brand-mark">G</div><span>THE GAME</span><span className="version">EARLY ACCESS · 0.1.1</span></header>
       <section className="welcome">
         <div className="eyebrow"><span className="pulse" /> СИМУЛЯТОР ЖИЗНИ</div>
         <h1>Целая жизнь.<br /><span>Твоя история.</span></h1>
@@ -111,6 +120,7 @@ export default function App() {
           <section className="panel stats-panel"><div className="panel-title"><div><span className="section-kicker">СОСТОЯНИЕ</span><h2>Твои показатели</h2></div><span className="live-tag">LIVE</span></div>
             <div className="stats-list">{statRows.map(s => <div className="stat-row" key={s.key}><span className="stat-icon">{s.icon}</span><span className="stat-name">{s.label}</span><div className="stat-track"><div className="stat-fill" style={{ width: `${person.stats[s.key]}%` }} /></div><strong>{person.stats[s.key]}</strong></div>)}</div>
             <div className="stat-footnote">Показатели меняются в зависимости от твоих решений.</div>
+            <div className="skill-summary"><span className="section-kicker">НАКОПЛЕННЫЙ ОПЫТ</span><div className="skill-chips">{[{key:'learning',label:'Учёба'},{key:'fitness',label:'Физическая форма'},{key:'creativity',label:'Творчество'},{key:'communication',label:'Коммуникация'}].map(s => <span key={s.key}>{s.label} <b>{(person.skills ?? initialSkills)[s.key as keyof Skills]}</b></span>)}</div>{(person.traits?.length ?? 0) > 0 && <p className="traits-line">Черты характера: {person.traits.join(' · ')}</p>}</div>
           </section>
           <section className="panel action-panel"><div className="panel-title"><div><span className="section-kicker">ТВОЙ ВЫБОР</span><h2>Чем займёшься?</h2></div></div><p className="panel-description">Выбирай занятие. Оно повлияет на навыки и самочувствие.</p>
             <div className="actions-grid">{(person.age < 6 ? [{name:'Играть',icon:'✳',desc:'Радость и фантазия'},{name:'Общаться',icon:'◎',desc:'Контакт с близкими'},{name:'Отдыхать',icon:'☾',desc:'Восстановить силы'}] : [{name:'Учиться',icon:'◇',desc:'Развивать интеллект'},{name:'Спорт',icon:'↗',desc:'Тренировать тело'},{name:'Играть',icon:'✳',desc:'Отдых и творчество'},{name:'Общаться',icon:'◎',desc:'Находить друзей'},{name:'Отдыхать',icon:'☾',desc:'Восстановить силы'}]).map(a => <button className="action-button" key={a.name} onClick={() => action(a.name)}><span className="action-icon">{a.icon}</span><span><b>{a.name}</b><small>{a.desc}</small></span><span className="action-arrow">↗</span></button>)}</div>
@@ -118,10 +128,10 @@ export default function App() {
             <p className="year-note">Возраст увеличится на один год. События будут появляться по мере взросления.</p>
           </section>
         </div>
-        {nextEvent && <section className="event-panel"><div className="event-symbol">✦</div><div className="event-copy"><span className="section-kicker">ВАЖНЫЙ МОМЕНТ · {person.age} ЛЕТ</span><h2>{nextEvent.title}</h2><p>{nextEvent.text}</p></div><div className="event-choices">{nextEvent.choices.map((c, i) => <button key={i} onClick={() => chooseEvent(c)}>{c.label} <span>→</span></button>)}</div></section>}
+        {nextEvent && <section className="event-panel"><div className="event-symbol">✦</div><div className="event-copy"><span className="section-kicker">ВАЖНЫЙ МОМЕНТ · {person.age} ЛЕТ</span><h2>{nextEvent.title}</h2><p>{nextEvent.age === 14 && person.interests?.length ? `Раньше тебя уже заинтересовали: ${person.interests.join(', ').toLowerCase()}. ${nextEvent.text}` : nextEvent.text}</p></div><div className="event-choices">{nextEvent.choices.map((c, i) => <button key={i} onClick={() => chooseEvent(c)}>{c.label} <span>→</span></button>)}</div></section>}
         {notice && <div className="notice"><span>✓</span>{notice}</div>}
         <section className="panel history-panel"><div className="panel-title"><div><span className="section-kicker">ХРОНИКА</span><h2>Последние события</h2></div><span className="history-count">{person.log.length} ЗАПИСЕЙ</span></div><div className="timeline">{person.log.map((entry, i) => <div className="timeline-item" key={i}><span className="timeline-dot" /><span>{entry}</span></div>)}</div></section>
-        <footer className="game-footer"><span>THE GAME · BUILD 0.1.0</span><span>ТВОЯ ИСТОРИЯ ТОЛЬКО НАЧИНАЕТСЯ</span></footer>
+        <footer className="game-footer"><span>THE GAME · BUILD 0.1.1</span><span>ТВОЯ ИСТОРИЯ ТОЛЬКО НАЧИНАЕТСЯ</span></footer>
       </div>
     </main>
   )
