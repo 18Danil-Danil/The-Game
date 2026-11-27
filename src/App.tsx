@@ -56,7 +56,7 @@ export default function App() {
     setPerson({ name: name.trim() || 'Алекс', gender, age: 0, ...place, money: 0, stats: { ...initialStats }, skills: { ...initialSkills }, traits: [], interests: [], log: ['Ты родился. Началась твоя история.'], eventIndex: 0 })
     setNotice('')
   }
-  function chooseEvent(choice: EventChoice) {
+  function chooseEvent(choice: Choice) {
     if (!person || eventLock.current) return
     eventLock.current = true
     const stats = { ...person.stats }
