@@ -62,15 +62,16 @@ export default function App() {
     const stats = { ...person.stats }
     ;(['health','mood','energy','intelligence','creativity','sport','social'] as (keyof Stats)[]).forEach(k => { if (typeof choice[k] === 'number') stats[k] = clamp(stats[k] + Number(choice[k])) })
     const skills = { ...(person.skills ?? initialSkills) }
-    if (choice.money) person.money += choice.money
-    if (choice.career) person.career = choice.career
-    if (choice.education) person.education = choice.education
-    if (choice.relationship) { person.relationship = choice.relationship; person.partner = choice.relationship }
-    if (choice.item) person.inventory = [...(person.inventory ?? []), choice.item]
+    const money = Math.max(0, person.money + (choice.money ?? 0))
+    const career = choice.career ?? person.career
+    const education = choice.education ?? person.education
+    const relationship = choice.relationship ?? person.relationship
+    const partner = choice.relationship ?? person.partner
+    const inventory = choice.item ? [...(person.inventory ?? []), choice.item] : (person.inventory ?? [])
     if (choice.skill) skills[choice.skill] = clamp(skills[choice.skill] + 8)
     const traits = [...new Set([...(person.traits ?? []), ...(choice.trait ? [choice.trait] : [])])]
     const interests = [...new Set([...(person.interests ?? []), ...(choice.interest ? [choice.interest] : [])])]
-    setPerson({ ...person, stats, skills, traits, interests, log: [String(choice.log), ...person.log].slice(0, 30), eventIndex: person.eventIndex + (person.customEvent ? 0 : 1), customEvent: person.customEvent ? null : person.customEvent })
+    setPerson({ ...person, money, career, education, relationship, partner, inventory, stats, skills, traits, interests, log: [String(choice.log), ...person.log].slice(0, 30), eventIndex: person.eventIndex + (person.customEvent ? 0 : 1), customEvent: person.customEvent ? null : person.customEvent })
     setNotice('Решение принято. Оно повлияло на развитие персонажа.')
   }
   function action(kind: string) {
@@ -153,7 +154,7 @@ export default function App() {
           </section>
           <section className="panel action-panel"><div className="panel-title"><div><span className="section-kicker">ТВОЙ ВЫБОР</span><h2>Чем займёшься?</h2></div></div><p className="panel-description">Выбирай занятие. Оно повлияет на навыки и самочувствие.</p>
             <div className="actions-grid">{(person.age < 6 ? [{name:'Играть',icon:'✳',desc:'Радость и фантазия'},{name:'Общаться',icon:'◎',desc:'Контакт с близкими'},{name:'Отдыхать',icon:'☾',desc:'Восстановить силы'}] : person.age < 15 ? [{name:'Учиться',icon:'◇',desc:'Развивать интеллект'},{name:'Спорт',icon:'↗',desc:'Тренировать тело'},{name:'Играть',icon:'✳',desc:'Отдых и творчество'},{name:'Общаться',icon:'◎',desc:'Находить друзей'},{name:'Отдыхать',icon:'☾',desc:'Восстановить силы'}] : [{name:'Работать',icon:'€',desc:'Заработать зарплату'},{name:'Подработка',icon:'＋',desc:'Быстрый дополнительный доход'},{name:'Учиться',icon:'◇',desc:'Повысить квалификацию'},{name:'Спорт',icon:'↗',desc:'Тренировать тело'},{name:'Знакомиться',icon:'♡',desc:'Новые люди и отношения'},{name:'Отдыхать',icon:'☾',desc:'Восстановить силы'}]).map(a => <button className="action-button" key={a.name} onClick={() => action(a.name)}><span className="action-icon">{a.icon}</span><span><b>{a.name}</b><small>{a.desc}</small></span><span className="action-arrow">↗</span></button>)}</div>
-            <button className="year-button" onClick={growUp}>Перейти к следующему году <span>→</span></button>
+            <button className="year-button" onClick={growUp} disabled={!!person.customEvent}>Перейти к следующему году <span>→</span></button>
             <p className="year-note">Год проходит: начисляется зарплата, списываются базовые расходы и может появиться новое событие.</p>
           </section>
         </div>
