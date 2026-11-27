@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 type Gender = 'Мужской' | 'Женский'
 type Stats = { health: number; mood: number; energy: number; intelligence: number; creativity: number; sport: number; social: number }
+type EventChoice = { label: string; log: string; health?: number; mood?: number; energy?: number; intelligence?: number; creativity?: number; sport?: number; social?: number }
 type Person = { name: string; gender: Gender; age: number; country: string; city: string; money: number; stats: Stats; log: string[]; eventIndex: number }
 
 const places = [
@@ -47,7 +48,7 @@ export default function App() {
     setPerson({ name: name.trim() || 'Алекс', gender, age: 0, ...place, money: 0, stats: { ...initialStats }, log: ['Ты родился. Началась твоя история.'], eventIndex: 0 })
     setNotice('')
   }
-  function chooseEvent(choice: { label: string; [key: string]: string | number }) {
+  function chooseEvent(choice: EventChoice) {
     if (!person) return
     const stats = { ...person.stats }
     ;(['health','mood','energy','intelligence','creativity','sport','social'] as (keyof Stats)[]).forEach(k => { if (typeof choice[k] === 'number') stats[k] = clamp(stats[k] + Number(choice[k])) })
