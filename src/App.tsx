@@ -1,0 +1,127 @@
+import { useEffect, useMemo, useState } from 'react'
+
+type Gender = 'Мужской' | 'Женский'
+type Stats = { health: number; mood: number; energy: number; intelligence: number; creativity: number; sport: number; social: number }
+type Person = { name: string; gender: Gender; age: number; country: string; city: string; money: number; stats: Stats; log: string[]; eventIndex: number }
+
+const places = [
+  { country: 'Нидерланды', cities: ['Амстердам', 'Роттердам', 'Утрехт'] },
+  { country: 'Германия', cities: ['Берлин', 'Гамбург', 'Мюнхен'] },
+  { country: 'Франция', cities: ['Париж', 'Лион', 'Марсель'] },
+  { country: 'Япония', cities: ['Токио', 'Осака', 'Киото'] },
+  { country: 'Канада', cities: ['Торонто', 'Ванкувер', 'Монреаль'] },
+  { country: 'Бразилия', cities: ['Сан-Паулу', 'Рио-де-Жанейро', 'Бразилиа'] },
+  { country: 'Россия', cities: ['Москва', 'Санкт-Петербург', 'Казань'] },
+  { country: 'Испания', cities: ['Мадрид', 'Барселона', 'Валенсия'] },
+  { country: 'США', cities: ['Нью-Йорк', 'Лос-Анджелес', 'Чикаго'] },
+  { country: 'Австралия', cities: ['Сидней', 'Мельбурн', 'Брисбен'] },
+  { country: 'Италия', cities: ['Рим', 'Милан', 'Неаполь'] },
+  { country: 'Швеция', cities: ['Стокгольм', 'Гётеборг', 'Мальмё'] },
+]
+const initialStats: Stats = { health: 92, mood: 82, energy: 90, intelligence: 5, creativity: 5, sport: 5, social: 5 }
+const events = [
+  { age: 0, title: 'Первые дни жизни', text: 'Ты только появился на свет. Мир пока состоит из голосов, света и заботы близких.', choices: [{ label: 'Спокойно отдыхать', mood: 4, health: 2, log: 'Первые дни прошли спокойно.' }, { label: 'Активно изучать мир', mood: 2, intelligence: 1, log: 'Ты проявлял любопытство с первых дней.' }] },
+  { age: 3, title: 'Любимая игрушка', text: 'У тебя появилась любимая игрушка. С ней можно придумывать целые истории.', choices: [{ label: 'Придумывать истории', creativity: 3, mood: 3, log: 'Фантазия стала твоей сильной стороной.' }, { label: 'Играть вместе с другими', social: 3, mood: 2, log: 'Ты учишься общаться и делиться.' }] },
+  { age: 6, title: 'Первый школьный день', text: 'Впереди новый этап: школа, одноклассники и первые самостоятельные открытия.', choices: [{ label: 'Подружиться с классом', social: 4, mood: 2, log: 'В школе у тебя появились первые друзья.' }, { label: 'Уделить внимание учёбе', intelligence: 4, mood: -1, log: 'Ты быстро втянулся в учёбу.' }] },
+  { age: 10, title: 'Новое увлечение', text: 'Можно попробовать себя в чём-то новом. Что тебе ближе?', choices: [{ label: 'Записаться в спортивную секцию', sport: 4, health: 2, log: 'Спорт стал частью твоей жизни.' }, { label: 'Начать рисовать и мастерить', creativity: 4, mood: 2, log: 'Ты нашёл творческое увлечение.' }] },
+  { age: 14, title: 'Время выбора', text: 'Ты взрослеешь и начинаешь лучше понимать свои интересы.', choices: [{ label: 'Больше учиться', intelligence: 4, log: 'Ты решил серьёзнее заняться знаниями.' }, { label: 'Расширять круг общения', social: 4, mood: 2, log: 'Твой круг общения заметно расширился.' }, { label: 'Развивать талант', creativity: 3, sport: 2, log: 'Ты начал целенаправленно развивать свои способности.' }] },
+]
+const clamp = (n: number) => Math.max(0, Math.min(100, n))
+const randomPlace = () => { const p = places[Math.floor(Math.random() * places.length)]; return { country: p.country, city: p.cities[Math.floor(Math.random() * p.cities.length)] } }
+
+export default function App() {
+  const [person, setPerson] = useState<Person | null>(() => {
+    try { const saved = localStorage.getItem('the-game-save'); return saved ? JSON.parse(saved) as Person : null } catch { return null }
+  })
+  const [name, setName] = useState('')
+  const [gender, setGender] = useState<Gender>('Мужской')
+  const [notice, setNotice] = useState('')
+
+  useEffect(() => { if (person) localStorage.setItem('the-game-save', JSON.stringify(person)) }, [person])
+
+  const nextEvent = useMemo(() => person ? events.find(e => e.age === person.age) : undefined, [person])
+  const updateStat = (key: keyof Stats, amount: number) => setPerson(p => p ? ({ ...p, stats: { ...p.stats, [key]: clamp(p.stats[key] + amount) } }) : p)
+
+  function beginLife() {
+    const place = randomPlace()
+    setPerson({ name: name.trim() || 'Алекс', gender, age: 0, ...place, money: 0, stats: { ...initialStats }, log: ['Ты родился. Началась твоя история.'], eventIndex: 0 })
+    setNotice('')
+  }
+  function chooseEvent(choice: { label: string; [key: string]: string | number }) {
+    if (!person) return
+    const stats = { ...person.stats }
+    ;(['health','mood','energy','intelligence','creativity','sport','social'] as (keyof Stats)[]).forEach(k => { if (typeof choice[k] === 'number') stats[k] = clamp(stats[k] + Number(choice[k])) })
+    setPerson({ ...person, stats, log: [String(choice.log), ...person.log].slice(0, 12), eventIndex: person.eventIndex + 1 })
+    setNotice('Решение принято. Оно повлияло на развитие персонажа.')
+  }
+  function action(kind: string) {
+    if (!person) return
+    const p = { ...person, stats: { ...person.stats }, log: [...person.log] }
+    if (kind === 'Играть') { p.stats.mood = clamp(p.stats.mood + 7); p.stats.energy = clamp(p.stats.energy - 5); p.stats.creativity = clamp(p.stats.creativity + 1) }
+    if (kind === 'Учиться') { p.stats.intelligence = clamp(p.stats.intelligence + 2); p.stats.energy = clamp(p.stats.energy - 8); p.stats.mood = clamp(p.stats.mood - 2) }
+    if (kind === 'Спорт') { p.stats.sport = clamp(p.stats.sport + 2); p.stats.health = clamp(p.stats.health + 2); p.stats.energy = clamp(p.stats.energy - 12) }
+    if (kind === 'Общаться') { p.stats.social = clamp(p.stats.social + 2); p.stats.mood = clamp(p.stats.mood + 4); p.stats.energy = clamp(p.stats.energy - 4) }
+    if (kind === 'Отдыхать') { p.stats.energy = clamp(p.stats.energy + 15); p.stats.health = clamp(p.stats.health + 1) }
+    p.log = [`Ты выбрал действие: ${kind.toLowerCase()}.`, ...p.log].slice(0, 12)
+    setPerson(p); setNotice(`Действие «${kind}» выполнено.`)
+  }
+  function growUp() {
+    if (!person) return
+    const age = person.age + 1
+    setPerson({ ...person, age, stats: { ...person.stats, energy: clamp(person.stats.energy + 8), mood: clamp(person.stats.mood + 1) }, log: [`Тебе исполнилось ${age} ${age === 1 ? 'год' : age < 5 ? 'года' : 'лет'}.`, ...person.log].slice(0, 12) })
+    setNotice('')
+  }
+  function reset() { if (confirm('Начать новую жизнь? Текущий прогресс будет удалён.')) { localStorage.removeItem('the-game-save'); setPerson(null); setNotice('') } }
+
+  if (!person) return (
+    <main className="landing">
+      <div className="landing-glow glow-one" /><div className="landing-glow glow-two" />
+      <header className="topbar"><div className="brand-mark">G</div><span>THE GAME</span><span className="version">EARLY ACCESS · 0.1</span></header>
+      <section className="welcome">
+        <div className="eyebrow"><span className="pulse" /> СИМУЛЯТОР ЖИЗНИ</div>
+        <h1>Целая жизнь.<br /><span>Твоя история.</span></h1>
+        <p className="intro">Родись в любой точке мира, принимай решения, открывай способности и строй собственный путь. Каждый выбор — часть твоей истории.</p>
+        <div className="feature-row"><div><b>01</b><span>Начни с нуля</span></div><div><b>02</b><span>Выбирай свой путь</span></div><div><b>03</b><span>Оставь наследие</span></div></div>
+        <div className="create-card">
+          <div className="card-heading"><div><span className="section-kicker">НОВАЯ ИСТОРИЯ</span><h2>Создать персонажа</h2></div><span className="step-count">01 / 01</span></div>
+          <label className="field-label" htmlFor="hero-name">ИМЯ ПЕРСОНАЖА</label>
+          <input id="hero-name" value={name} onChange={e => setName(e.target.value)} placeholder="Как тебя будут звать?" maxLength={24} />
+          <label className="field-label">ПОЛ</label>
+          <div className="gender-options"><button className={gender === 'Мужской' ? 'gender selected' : 'gender'} onClick={() => setGender('Мужской')}><span>♂</span> Мужской</button><button className={gender === 'Женский' ? 'gender selected' : 'gender'} onClick={() => setGender('Женский')}><span>♀</span> Женский</button></div>
+          <button className="primary-button" onClick={beginLife}>Начать жизнь <span>→</span></button>
+          <p className="privacy-note">Место рождения будет выбрано случайным образом · Прогресс сохраняется автоматически</p>
+        </div>
+      </section>
+      <footer className="landing-footer"><span>THE GAME © 2026</span><span>ОДНА ЖИЗНЬ — БЕСКОНЕЧНО ВОЗМОЖНОСТЕЙ</span></footer>
+    </main>
+  )
+
+  const statRows: { key: keyof Stats; label: string; icon: string }[] = [
+    { key:'health', label:'Здоровье', icon:'♡' }, { key:'mood', label:'Настроение', icon:'☼' }, { key:'energy', label:'Энергия', icon:'ϟ' },
+    { key:'intelligence', label:'Интеллект', icon:'◇' }, { key:'creativity', label:'Творчество', icon:'✳' }, { key:'sport', label:'Спорт', icon:'↗' }, { key:'social', label:'Общение', icon:'◎' },
+  ]
+  return (
+    <main className="game-shell">
+      <header className="game-topbar"><div className="brand"><div className="brand-mark">G</div><span>THE GAME</span></div><div className="save-status"><span className="save-dot" /> СОХРАНЕНИЕ ВКЛЮЧЕНО</div><button className="text-button" onClick={reset}>Новая жизнь ↗</button></header>
+      <div className="game-content">
+        <div className="page-intro"><div><div className="eyebrow">ТВОЯ ИСТОРИЯ · {person.country.toUpperCase()}</div><h1>Жизнь <span>продолжается.</span></h1><p>Каждый день открывает новые возможности.</p></div><div className="age-card"><span>ТВОЙ ВОЗРАСТ</span><strong>{person.age}</strong><small>{person.age === 1 ? 'ГОД' : person.age < 5 ? 'ГОДА' : 'ЛЕТ'}</small></div></div>
+        <section className="profile-strip"><div className="avatar">{person.gender === 'Мужской' ? '♂' : '♀'}</div><div className="profile-main"><strong>{person.name}</strong><span>{person.gender} · {person.city}, {person.country}</span></div><div className="money"><span>НАКОПЛЕНИЯ</span><strong>€ {person.money.toLocaleString('ru-RU')}</strong></div><div className="life-stage"><span className="stage-dot" /> {person.age < 3 ? 'МЛАДЕНЕЦ' : person.age < 6 ? 'ДОШКОЛЬНИК' : person.age < 14 ? 'ШКОЛЬНИК' : person.age < 18 ? 'ПОДРОСТОК' : 'ВЗРОСЛАЯ ЖИЗНЬ'}</div></section>
+        <div className="dashboard-grid">
+          <section className="panel stats-panel"><div className="panel-title"><div><span className="section-kicker">СОСТОЯНИЕ</span><h2>Твои показатели</h2></div><span className="live-tag">LIVE</span></div>
+            <div className="stats-list">{statRows.map(s => <div className="stat-row" key={s.key}><span className="stat-icon">{s.icon}</span><span className="stat-name">{s.label}</span><div className="stat-track"><div className="stat-fill" style={{ width: `${person.stats[s.key]}%` }} /></div><strong>{person.stats[s.key]}</strong></div>)}</div>
+            <div className="stat-footnote">Показатели меняются в зависимости от твоих решений.</div>
+          </section>
+          <section className="panel action-panel"><div className="panel-title"><div><span className="section-kicker">ТВОЙ ВЫБОР</span><h2>Чем займёшься?</h2></div></div><p className="panel-description">Выбирай занятие. Оно повлияет на навыки и самочувствие.</p>
+            <div className="actions-grid">{(person.age < 6 ? [{name:'Играть',icon:'✳',desc:'Радость и фантазия'},{name:'Общаться',icon:'◎',desc:'Контакт с близкими'},{name:'Отдыхать',icon:'☾',desc:'Восстановить силы'}] : [{name:'Учиться',icon:'◇',desc:'Развивать интеллект'},{name:'Спорт',icon:'↗',desc:'Тренировать тело'},{name:'Играть',icon:'✳',desc:'Отдых и творчество'},{name:'Общаться',icon:'◎',desc:'Находить друзей'},{name:'Отдыхать',icon:'☾',desc:'Восстановить силы'}]).map(a => <button className="action-button" key={a.name} onClick={() => action(a.name)}><span className="action-icon">{a.icon}</span><span><b>{a.name}</b><small>{a.desc}</small></span><span className="action-arrow">↗</span></button>)}</div>
+            <button className="year-button" onClick={growUp}>Перейти к следующему году <span>→</span></button>
+            <p className="year-note">Возраст увеличится на один год. События будут появляться по мере взросления.</p>
+          </section>
+        </div>
+        {nextEvent && <section className="event-panel"><div className="event-symbol">✦</div><div className="event-copy"><span className="section-kicker">ВАЖНЫЙ МОМЕНТ · {person.age} ЛЕТ</span><h2>{nextEvent.title}</h2><p>{nextEvent.text}</p></div><div className="event-choices">{nextEvent.choices.map((c, i) => <button key={i} onClick={() => chooseEvent(c)}>{c.label} <span>→</span></button>)}</div></section>}
+        {notice && <div className="notice"><span>✓</span>{notice}</div>}
+        <section className="panel history-panel"><div className="panel-title"><div><span className="section-kicker">ХРОНИКА</span><h2>Последние события</h2></div><span className="history-count">{person.log.length} ЗАПИСЕЙ</span></div><div className="timeline">{person.log.map((entry, i) => <div className="timeline-item" key={i}><span className="timeline-dot" /><span>{entry}</span></div>)}</div></section>
+        <footer className="game-footer"><span>THE GAME · BUILD 0.1.0</span><span>ТВОЯ ИСТОРИЯ ТОЛЬКО НАЧИНАЕТСЯ</span></footer>
+      </div>
+    </main>
+  )
+}
