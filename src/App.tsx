@@ -82,7 +82,8 @@ export default function App() {
     if (kind === 'Спорт') { p.stats.sport = clamp(p.stats.sport + 2); p.stats.health = clamp(p.stats.health + 2); p.stats.energy = clamp(p.stats.energy - 12); p.skills.fitness = clamp(p.skills.fitness + 3) }
     if (kind === 'Общаться') { p.stats.social = clamp(p.stats.social + 2); p.stats.mood = clamp(p.stats.mood + 4); p.stats.energy = clamp(p.stats.energy - 4); p.skills.communication = clamp(p.skills.communication + 3) }
     if (kind === 'Отдыхать') { p.stats.energy = clamp(p.stats.energy + 15); p.stats.health = clamp(p.stats.health + 1) }
-    if (kind === 'Работать' && p.career) { p.money += p.career.salary; p.stats.energy = clamp(p.stats.energy - 16); p.stats.mood = clamp(p.stats.mood - 2); p.reputation = (p.reputation ?? 0) + 2; p.daysWorked = (p.daysWorked ?? 0) + 1 }
+    if (kind === 'Работать' && p.career && (p.daysWorked ?? 0) < 12) { p.money += p.career.salary; p.stats.energy = clamp(p.stats.energy - 16); p.stats.mood = clamp(p.stats.mood - 2); p.reputation = (p.reputation ?? 0) + 2; p.daysWorked = (p.daysWorked ?? 0) + 1 }
+    if (kind === 'Работать' && p.career && (p.daysWorked ?? 0) >= 12) { setNotice('На этот год лимит рабочих месяцев исчерпан.'); return }
     if (kind === 'Подработка') { p.money += 90; p.stats.energy = clamp(p.stats.energy - 10); p.skills.communication = clamp(p.skills.communication + 1) }
     if (kind === 'Знакомиться') { p.stats.social = clamp(p.stats.social + 3); p.stats.mood = clamp(p.stats.mood + 2); p.skills.communication = clamp(p.skills.communication + 2) }
     if (kind === 'Учиться') p.education = p.education ?? 'Школьное образование'
@@ -95,7 +96,7 @@ export default function App() {
     const grown: Person = { ...person, skills: person.skills ?? { ...initialSkills }, traits: person.traits ?? [], interests: person.interests ?? [], age, stats: { ...person.stats, energy: clamp(person.stats.energy + 8), mood: clamp(person.stats.mood + 1) }, log: [`Тебе исполнилось ${age} ${age === 1 ? 'год' : age < 5 ? 'года' : 'лет'}.`, ...person.log].slice(0, 30) }
     if (age >= 15) {
       grown.money = Math.max(0, grown.money - (age >= 18 ? 120 : 25))
-      if (age >= 18 && grown.career) grown.money += grown.career.salary * 2
+      grown.daysWorked = 0
       grown.stats.energy = clamp(grown.stats.energy + 5)
       const pool = age < 18 ? [
         {title:'Выбор после школы',text:'Учёба даётся по-разному. Какой следующий шаг?',choices:[{label:'Поступить в колледж',education:'Колледж',skill:'learning' as keyof Skills,log:'Ты поступил в колледж. Новые знания расширят выбор профессий.'},{label:'Искать первую подработку',money:120,log:'Ты нашёл небольшую подработку и получил первые собственные деньги.'},{label:'Развивать своё увлечение',interest:'Самостоятельный проект',skill:'creativity' as keyof Skills,log:'Ты решил развивать личный проект.'}]},
