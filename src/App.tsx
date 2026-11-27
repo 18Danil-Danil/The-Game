@@ -44,7 +44,7 @@ export default function App() {
   const [gender, setGender] = useState<Gender>('Мужской')
   const [notice, setNotice] = useState('')
   const eventLock = useRef(false)
-  useEffect(() => { eventLock.current = false }, [person?.eventIndex])
+  useEffect(() => { eventLock.current = false }, [person?.eventIndex, person?.customEvent?.title])
 
   useEffect(() => { if (person) localStorage.setItem('the-game-save', JSON.stringify(person)) }, [person])
 
