@@ -40,7 +40,7 @@ export default function App() {
 
   useEffect(() => { if (person) localStorage.setItem('the-game-save', JSON.stringify(person)) }, [person])
 
-  const nextEvent = useMemo(() => person ? events.find(e => e.age === person.age) : undefined, [person])
+  const nextEvent = useMemo(() => person ? events.find((e, index) => e.age === person.age && index >= person.eventIndex) : undefined, [person])
   const updateStat = (key: keyof Stats, amount: number) => setPerson(p => p ? ({ ...p, stats: { ...p.stats, [key]: clamp(p.stats[key] + amount) } }) : p)
 
   function beginLife() {
